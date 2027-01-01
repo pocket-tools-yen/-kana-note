@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>五十音練習帳</title>
+
+  <!-- PWA & iOS Safari Full-Screen Meta -->
+  <meta name="theme-color" content="#2B4C7E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="五十音" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+
+  <!-- Fonts: Klee One (Textbook Japanese Kana) + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EFE9;
+      --ink: #24292F;
+      --ink-muted: #66707A;
+      --indigo: #2B4C7E;
+      --indigo-soft: #E8EFF8;
+      --matcha: #4E7A5B;
+      --matcha-soft: #E6F1E9;
+      --vermilion: #C95B4A;
+      --vermilion-soft: #FCECE9;
+      --amber: #B7791F;
+      --amber-soft: #FEF5E7;
+      --border: #E5DFD5;
+      --shadow: 0 4px 16px rgba(36, 41, 47, 0.06);
+      --radius: 16px;
+      --nav-h: 64px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+    }
+
+    .kana-font {
+      font-family: 'Klee One', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', serif;
+    }
+
+    /* Layout Container */
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 248, 245, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid rgba(229, 223, 213, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #FAF8F5;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(43, 76, 126, 0.25);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .header-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--matcha);
+      background: var(--matcha-soft);
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Main Content */
+    .main-view {
+      padding: 14px 16px 24px;
+      flex: 1;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Segmented Controls & Chips */
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: flex;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 12px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--indigo);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Heatmap Legend */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+      padding: 0 2px;
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .dot-0 { background: #FFFFFF; border: 1px solid var(--border); }
+    .dot-1 { background: #DCE8F8; border: 1px solid #B5CEEE; }
+    .dot-2 { background: #CDE5D4; border: 1px solid #96C8A5; }
+
+    /* Gojuon Grid */
+    .kana-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .kana-cell {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 4px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+      user-select: none;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 68px;
+    }
+
+    .kana-cell:active {
+      transform: scale(0.94);
+    }
+
+    .kana-cell.lvl-1 {
+      background: var(--indigo-soft);
+      border-color: #B9CFE9;
+    }
+
+    .kana-cell.lvl-2 {
+      background: var(--matcha-soft);
+      border-color: #9AC7A8;
+    }
+
+    .kana-cell.empty {
+      background: transparent;
+      border: none;
+      pointer-events: none;
+    }
+
+    .kana-char {
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .kana-romaji {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .kana-cell.lvl-2 .kana-char {
+      color: #264B32;
+    }
+
+    .mistake-pip {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--vermilion);
+    }
+
+    /* Card Generic */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ios-hint {
+      background: var(--amber-soft);
+      border: 1px solid #F1D7AD;
+      color: #7A4F0B;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #FFFFFF;
+      width: 100%;
+    }
+
+    .btn-matcha {
+      background: var(--matcha);
+      color: #FFFFFF;
+      width: 100%;
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .btn-danger-soft {
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* Option Pills */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .chip.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    /* Quiz Stage */
+    .quiz-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--indigo);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .quiz-prompt-box {
+      text-align: center;
+      padding: 22px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .quiz-type-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-main-char {
+      font-size: 62px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--ink);
+      margin: 4px 0 8px;
+    }
+
+    .quiz-sub-hint {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+
+    .audio-big-btn {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1.5px solid #C5D8F0;
+      border-radius: 14px;
+      padding: 13px 22px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+
+    .audio-big-btn:active {
+      transform: scale(0.96);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .opt-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 10px;
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s;
+    }
+
+    .opt-btn.text-opt {
+      font-size: 18px;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    .opt-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .opt-btn.correct {
+      background: var(--matcha-soft);
+      border-color: var(--matcha);
+      color: #214B2E;
+    }
+
+    .opt-btn.wrong {
+      background: var(--vermilion-soft);
+      border-color: var(--vermilion);
+      color: #8F2E20;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .feedback-box {
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      background: var(--matcha-soft);
+      border: 1px solid #A7D0B3;
+      color: #1F472B;
+    }
+
+    .feedback-box.ng {
+      background: var(--vermilion-soft);
+      border: 1px solid #E8B1A8;
+      color: #8A2B1D;
+    }
+
+    /* Confusable Cards */
+    .twin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .twin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .twin-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      color: var(--ink-muted);
+    }
+
+    .twin-chars {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .twin-char-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .twin-char-btn:active {
+      transform: scale(0.96);
+      border-color: var(--indigo);
+    }
+
+    .twin-char-btn .big {
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: var(--indigo);
+    }
+
+    .twin-char-btn .rom {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .twin-tip {
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface-soft);
+      padding: 9px 11px;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+
+    /* Stats & Settings */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .mistake-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mistake-chip {
+      background: var(--vermilion-soft);
+      color: #8F2E20;
+      border: 1px solid #EAC0B8;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--surface-soft);
+      gap: 12px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .diag-box {
+      margin-top: 10px;
+      font-size: 12.5px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 28, 34, 0.42);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 560px;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 20px calc(22px + var(--safe-bottom));
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.14);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #D9D3C9;
+      border-radius: 99px;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-kana-pair {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .sheet-main {
+      font-size: 56px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--indigo);
+    }
+
+    .sheet-alt {
+      font-size: 28px;
+      color: var(--ink-muted);
+    }
+
+    .sheet-romaji {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .word-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .word-card:active {
+      border-color: var(--indigo);
+    }
+
+    .word-jp {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .word-meta {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .mastery-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .m-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      padding: 10px 6px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .m-btn.sel-0 { background: var(--surface-soft); border-color: #B8B1A6; color: var(--ink); }
+    .m-btn.sel-1 { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
+    .m-btn.sel-2 { background: var(--matcha-soft); border-color: var(--matcha); color: #214B2E; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .bottom-nav-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      height: var(--nav-h);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .nav-item.active {
+      color: var(--indigo);
+    }
+
+    .nav-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-h) + var(--safe-bottom) + 18px);
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(36, 41, 47, 0.92);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-badge kana-font">あ</div>
+        <div>
+          <div class="brand-title">五十音練習帳</div>
+          <div class="brand-sub">清音・濁音・易混淆特訓</div>
+        </div>
+      </div>
+      <div class="header-pill" id="headerProgressPill">已精通 0 / 142</div>
+    </header>
+
+    <main class="main-view">
+      <!-- TAB 1: CHART -->
+      <section id="tab-chart" class="tab-panel active">
+        <div class="controls-row">
+          <div class="seg-group">
+            <button class="seg-btn active" id="btnScriptHira" onclick="setChartScript('hira')">平假名</button>
+            <button class="seg-btn" id="btnScriptKata" onclick="setChartScript('kata')">片假名</button>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn active" id="btnGroupSeion" onclick="setChartGroup('seion')">清音 (46)</button>
+            <button class="seg-btn" id="btnGroupDakuon" onclick="setChartGroup('dakuon')">濁音 (25)</button>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <span>點擊任一假名立即發音與學單字</span>
+          <div class="legend-items">
+            <span><i class="legend-dot dot-0"></i>未學</span>
+            <span><i class="legend-dot dot-1"></i>練習</span>
+            <span><i class="legend-dot dot-2"></i>精通</span>
+          </div>
+        </div>
+
+        <div class="kana-grid" id="kanaGrid"></div>
+      </section>
+
+      <!-- TAB 2: QUIZ -->
+      <section id="tab-quiz" class="tab-panel">
+        <div id="quizSetupView">
+          <div class="ios-hint">
+            <span>🔔</span>
+            <span><strong>iPhone 發音提醒：</strong>請確認手機媒體音量已開啟，且側邊靜音開關切回響鈴模式；測驗採「點擊下一題同步發音」以確保 iOS 正常出聲。</span>
+          </div>
+
+          <div class="card">
+            <div class="card-title">1. 選擇練習字體</div>
+            <div class="seg-group" style="margin-bottom: 14px;">
+              <button class="seg-btn active" id="qScriptHira" onclick="setQuizOpt('script','hira')">平假名</button>
+              <button class="seg-btn" id="qScriptKata" onclick="setQuizOpt('script','kata')">片假名</button>
+              <button class="seg-btn" id="qScriptMix" onclick="setQuizOpt('script','mix')">混合</button>
+            </div>
+
+            <div class="card-title">2. 選擇學習階段</div>
+            <div class="chip-wrap" id="stageChips">
+              <button class="chip active" data-val="seion_all" onclick="setQuizOpt('stage','seion_all')">清音全 46</button>
+              <button class="chip" data-val="s1" onclick="setQuizOpt('stage','s1')">清音前段 (あ〜な)</button>
+              <button class="chip" data-val="s2" onclick="setQuizOpt('stage','s2')">清音後段 (は〜ん)</button>
+              <button class="chip" data-val="s3" onclick="setQuizOpt('stage','s3')">濁音與半濁音 (25)</button>
+              <button class="chip" data-val="all" onclick="setQuizOpt('stage','all')">全部 71 字</button>
+            </div>
+
+            <div class="card-title">3. 選擇測驗題型（每回 10 題）</div>
+            <div class="chip-wrap" id="modeChips">
+              <button class="chip active" data-val="mix" onclick="setQuizOpt('mode','mix')">綜合輪替</button>
+              <button class="chip" data-val="listen" onclick="setQuizOpt('mode','listen')">聽音選字</button>
+              <button class="chip" data-val="romaji" onclick="setQuizOpt('mode','romaji')">看字選拼音</button>
+              <button class="chip" data-val="pair" onclick="setQuizOpt('mode','pair')">平片假名配對</button>
+              <button class="chip" data-val="word" onclick="setQuizOpt('mode','word')">單字認讀</button>
+            </div>
+
+            <button class="btn btn-primary" onclick="startQuiz()">開始 10 題智慧測驗</button>
+          </div>
+        </div>
+
+        <div id="quizPlayView" style="display:none;">
+          <div class="quiz-topbar">
+            <span id="quizCounter">第 1 / 10 題</span>
+            <button class="btn btn-soft btn-sm" onclick="exitQuiz()">結束測驗</button>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="quizProgressFill" style="width:10%;"></div>
+          </div>
+
+          <div class="quiz-prompt-box" id="quizPromptBox"></div>
+          <div class="options-grid" id="quizOptions"></div>
+          <div class="feedback-box" id="quizFeedback"></div>
+          <button class="btn btn-primary" id="quizNextBtn" style="display:none;" onclick="nextQuizQuestion()">下一題 →</button>
+        </div>
+
+        <div id="quizResultView" style="display:none;">
+          <div class="card" style="text-align:center; padding: 24px 18px;">
+            <div style="font-size:40px; margin-bottom:6px;" id="resEmoji">🎉</div>
+            <div style="font-size:22px; font-weight:700; margin-bottom:4px;" id="resTitle">本回完成！</div>
+            <div style="font-size:15px; color:var(--ink-muted); margin-bottom:18px;" id="resScore">答對 10 / 10 題</div>
+            <div id="resMistakesBox" style="text-align:left; margin-bottom:16px;"></div>
+            <div style="display:flex; gap:10px;">
+              <button class="btn btn-soft" style="flex:1;" onclick="exitQuiz()">返回設定</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="restartSameQuiz()">再測一回</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CONFUSABLES -->
+      <section id="tab-twins" class="tab-panel">
+        <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <div>
+            <div style="font-weight:700; font-size:15px;">易混淆假名快問快答</div>
+            <div style="font-size:12.5px; color:var(--ink-muted); margin-top:2px;">集中特訓 15 組新手最容易看錯的雙胞胎</div>
+          </div>
+          <button class="btn btn-matcha btn-sm" style="width:auto; white-space:nowrap;" onclick="startTwinsDrill(null)">全部 10 題特訓</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="seg-group">
+            <button class="seg-btn active" id="twinsAllBtn" onclick="setTwinsFilter('all')">全部 (15)</button>
+            <button class="seg-btn" id="twinsHiraBtn" onclick="setTwinsFilter('hira')">平假名 (8)</button>
+            <button class="seg-btn" id="twinsKataBtn" onclick="setTwinsFilter('kata')">片假名 (7)</button>
+          </div>
+        </div>
+
+        <div id="twinsList"></div>
+      </section>
+
+      <!-- TAB 4: STATS & SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-title">學習進度總覽</div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="statHira">0/71</div>
+              <div class="stat-lbl">平假名精通</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statKata">0/71</div>
+              <div class="stat-lbl">片假名精通</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statQuizCount">0</div>
+              <div class="stat-lbl">完成回合數</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px; display:flex; justify-content:space-between;">
+            <span>整體精通率</span>
+            <span id="statPctText">0%</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:0;">
+            <div class="progress-fill" id="statPctBar" style="width:0%; background:var(--matcha);"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>錯題本</span>
+            <span style="font-size:12px; color:var(--ink-muted); font-weight:500;" id="mistakeCountLabel">0 個待加強</span>
+          </div>
+          <div id="mistakeContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">語音與偏好設定</div>
+
+          <div class="ios-hint" style="margin-bottom:10px;">
+            <span>🔊</span>
+            <span>iPhone 若聽不到聲音，請確認側邊靜音開關已關閉並調高媒體音量。</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div style="font-weight:600; font-size:14px;">發音語速</div>
+              <div style="font-size:12px; color:var(--ink-muted);">初學聽辨建議切換慢速</div>
+            </div>
+            <div class="seg-group" style="flex:0 0 150px; min-width:140px;">
+              <button class="seg-btn active" id="rateNormalBtn" onclick="setSpeechRate(0.9)">標準</button>
+              <button class="seg-btn" id="rateSlowBtn" onclick="setSpeechRate(0.65)">慢速</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div style="font-weight:600; font-size:14px;">發音引擎測試</div>
+              <div style="font-size:12px; color:var(--ink-muted);">點擊測試日語發音與語音包狀態</div>
+            </div>
+            <button class="btn btn-soft btn-sm" onclick="runAudioTest()">🔊 測試發音</button>
+          </div>
+          <div class="diag-box" id="audioDiagBox">尚未測試。點擊右側按鈕可檢查裝置的日文語音狀態。</div>
+
+          <div class="setting-row" style="margin-top:8px;">
+            <div>
+              <div style="font-weight:600; font-size:14px; color:var(--vermilion);">重置所有學習進度</div>
+              <div style="font-size:12px; color:var(--ink-muted);">清除熱度圖、精通標記與錯題本</div>
+            </div>
+            <button class="btn btn-danger-soft btn-sm" id="resetBtn" onclick="handleResetClick()">重置紀錄</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button class="nav-item active" data-tab="chart" onclick="switchTab('chart')">
+          <span class="nav-icon">あ</span>
+          <span>總表</span>
+        </button>
+        <button class="nav-item" data-tab="quiz" onclick="switchTab('quiz')">
+          <span class="nav-icon">✎</span>
+          <span>測驗</span>
+        </button>
+        <button class="nav-item" data-tab="twins" onclick="switchTab('twins')">
+          <span class="nav-icon">⇄</span>
+          <span>易混淆</span>
+        </button>
+        <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+          <span class="nav-icon">⚙</span>
+          <span>紀錄</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Kana Detail Bottom Sheet -->
+  <div class="sheet-backdrop" id="detailSheet" onclick="closeSheet(event)">
+    <div class="sheet-card" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hero">
+        <div class="sheet-kana-pair">
+          <span class="sheet-main kana-font" id="shMain">あ</span>
+          <span class="sheet-alt kana-font" id="shAlt">ア</span>
+          <span class="sheet-romaji" id="shRomaji">a</span>
+        </div>
+        <button class="audio-big-btn" style="padding:10px 16px; font-size:14px;" id="shSpeakBtn">🔊 發音</button>
+      </div>
+
+      <div class="word-card" id="shWordCard">
+        <div>
+          <div class="word-jp kana-font" id="shWordJp">あめ</div>
+          <div class="word-meta" id="shWordMeta">基礎單字：雨（雨）</div>
+        </div>
+        <span style="font-size:18px;">🔊</span>
+      </div>
+
+      <div class="word-card" id="shLoanCard">
+        <div>
+          <div class="word-jp kana-font" id="shLoanJp">アイス</div>
+          <div class="word-meta" id="shLoanMeta">外來語：冰淇淋</div>
+        </div>
+        <span style="font-size:18px;">🔊</span>
+      </div>
+
+      <div style="font-size:12px; color:var(--ink-muted); margin-top:14px;">目前熟練度標記：</div>
+      <div class="mastery-picker">
+        <button class="m-btn" id="mBtn0" onclick="setDetailMastery(0)">未學</button>
+        <button class="m-btn" id="mBtn1" onclick="setDetailMastery(1)">練習中</button>
+        <button class="m-btn" id="mBtn2" onclick="setDetailMastery(2)">已精通</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================
+    // 1. KANA DATABASE (71 Characters: 46 Seion + 25 Dakuon)
+    // =========================================================
+    const KANA_DATA = [
+      // あ行
+      { id:'a', h:'あ', k:'ア', r:'a', g:'seion', stage:'s1', word:{t:'あめ', kj:'雨', m:'雨'}, loan:{t:'アイス', m:'冰淇淋'} },
+      { id:'i', h:'い', k:'イ', r:'i', g:'seion', stage:'s1', word:{t:'いぬ', kj:'犬', m:'狗'}, loan:{t:'イベント', m:'活動'} },
+      { id:'u', h:'う', k:'ウ', r:'u', g:'seion', stage:'s1', word:{t:'うみ', kj:'海', m:'海'}, loan:{t:'ウール', m:'羊毛'} },
+      { id:'e', h:'え', k:'エ', r:'e', g:'seion', stage:'s1', word:{t:'えき', kj:'駅', m:'車站'}, loan:{t:'エレベーター', m:'電梯'} },
+      { id:'o', h:'お', k:'オ', r:'o', g:'seion', stage:'s1', word:{t:'おちゃ', kj:'お茶', m:'茶'}, loan:{t:'オレンジ', m:'柳橙'} },
+      // か行
+      { id:'ka', h:'か', k:'カ', r:'ka', g:'seion', stage:'s1', word:{t:'かさ', kj:'傘', m:'雨傘'}, loan:{t:'カフェ', m:'咖啡廳'} },
+      { id:'ki', h:'き', k:'キ', r:'ki', g:'seion', stage:'s1', word:{t:'きっぷ', kj:'切符', m:'車票'}, loan:{t:'キッチン', m:'廚房'} },
+      { id:'ku', h:'く', k:'ク', r:'ku', g:'seion', stage:'s1', word:{t:'くつ', kj:'靴', m:'鞋子'}, loan:{t:'クッキー', m:'餅乾'} },
+      { id:'ke', h:'け', k:'ケ', r:'ke', g:'seion', stage:'s1', word:{t:'けさ', kj:'今朝', m:'今天早上'}, loan:{t:'ケーキ', m:'蛋糕'} },
+      { id:'ko', h:'こ', k:'コ', r:'ko', g:'seion', stage:'s1', word:{t:'こえ', kj:'声', m:'聲音'}, loan:{t:'コーヒー', m:'咖啡'} },
+      // さ行
+      { id:'sa', h:'さ', k:'サ', r:'sa', g:'seion', stage:'s1', word:{t:'さかな', kj:'魚', m:'魚'}, loan:{t:'サラダ', m:'沙拉'} },
+      { id:'shi', h:'し', k:'シ', r:'shi', g:'seion', stage:'s1', word:{t:'しお', kj:'塩', m:'鹽'}, loan:{t:'シャツ', m:'襯衫'} },
+      { id:'su', h:'す', k:'ス', r:'su', g:'seion', stage:'s1', word:{t:'すし', kj:'寿司', m:'壽司'}, loan:{t:'スマホ', m:'智慧型手機'} },
+      { id:'se', h:'せ', k:'セ', r:'se', g:'seion', stage:'s1', word:{t:'せかい', kj:'世界', m:'世界'}, loan:{t:'セーター', m:'毛衣'} },
+      { id:'so', h:'そ', k:'ソ', r:'so', g:'seion', stage:'s1', word:{t:'そら', kj:'空', m:'天空'}, loan:{t:'ソファ', m:'沙發'} },
+      // た行
+      { id:'ta', h:'た', k:'タ', r:'ta', g:'seion', stage:'s1', word:{t:'たまご', kj:'卵', m:'雞蛋'}, loan:{t:'タクシー', m:'計程車'} },
+      { id:'chi', h:'ち', k:'チ', r:'chi', g:'seion', stage:'s1', word:{t:'ちず', kj:'地図', m:'地圖'}, loan:{t:'チーズ', m:'起司'} },
+      { id:'tsu', h:'つ', k:'ツ', r:'tsu', g:'seion', stage:'s1', word:{t:'つき', kj:'月', m:'月亮'}, loan:{t:'ツアー', m:'旅遊團'} },
+      { id:'te', h:'て', k:'テ', r:'te', g:'seion', stage:'s1', word:{t:'てがみ', kj:'手紙', m:'信件'}, loan:{t:'テーブル', m:'桌子'} },
+      { id:'to', h:'と', k:'ト', r:'to', g:'seion', stage:'s1', word:{t:'とけい', kj:'時計', m:'時鐘／手錶'}, loan:{t:'トイレ', m:'廁所'} },
+      // な行
+      { id:'na', h:'な', k:'ナ', r:'na', g:'seion', stage:'s1', word:{t:'なつ', kj:'夏', m:'夏天'}, loan:{t:'ナイフ', m:'刀子'} },
+      { id:'ni', h:'に', k:'ニ', r:'ni', g:'seion', stage:'s1', word:{t:'にく', kj:'肉', m:'肉'}, loan:{t:'ニュース', m:'新聞'} },
+      { id:'nu', h:'ぬ', k:'ヌ', r:'nu', g:'seion', stage:'s1', word:{t:'ぬの', kj:'布', m:'布料'}, loan:{t:'ヌードル', m:'麵條'} },
+      { id:'ne', h:'ね', k:'ネ', r:'ne', g:'seion', stage:'s1', word:{t:'ねこ', kj:'猫', m:'貓'}, loan:{t:'ネクタイ', m:'領帶'} },
+      { id:'no', h:'の', k:'ノ', r:'no', g:'seion', stage:'s1', word:{t:'のみもの', kj:'飲み物', m:'飲料'}, loan:{t:'ノート', m:'筆記本'} },
+      // は行
+      { id:'ha', h:'は', k:'ハ', r:'ha', g:'seion', stage:'s2', word:{t:'はな', kj:'花', m:'花'}, loan:{t:'ハンバーガー', m:'漢堡'} },
+      { id:'hi', h:'ひ', k:'ヒ', r:'hi', g:'seion', stage:'s2', word:{t:'ひと', kj:'人', m:'人'}, loan:{t:'ヒント', m:'提示'} },
+      { id:'fu', h:'ふ', k:'フ', r:'fu', g:'seion', stage:'s2', word:{t:'ふゆ', kj:'冬', m:'冬天'}, loan:{t:'フルーツ', m:'水果'} },
+      { id:'he', h:'へ', k:'ヘ', r:'he', g:'seion', stage:'s2', word:{t:'へや', kj:'部屋', m:'房間'}, loan:{t:'ヘア', m:'頭髮'} },
+      { id:'ho', h:'ほ', k:'ホ', r:'ho', g:'seion', stage:'s2', word:{t:'ほん', kj:'本', m:'書'}, loan:{t:'ホテル', m:'飯店'} },
+      // ま行
+      { id:'ma', h:'ま', k:'マ', r:'ma', g:'seion', stage:'s2', word:{t:'まど', kj:'窓', m:'窗戶'}, loan:{t:'マスク', m:'口罩'} },
+      { id:'mi', h:'み', k:'ミ', r:'mi', g:'seion', stage:'s2', word:{t:'みず', kj:'水', m:'水'}, loan:{t:'ミルク', m:'牛奶'} },
+      { id:'mu', h:'む', k:'ム', r:'mu', g:'seion', stage:'s2', word:{t:'むし', kj:'虫', m:'昆蟲'}, loan:{t:'ムード', m:'氣氛'} },
+      { id:'me', h:'め', k:'メ', r:'me', g:'seion', stage:'s2', word:{t:'めがね', kj:'眼鏡', m:'眼鏡'}, loan:{t:'メニュー', m:'菜單'} },
+      { id:'mo', h:'も', k:'モ', r:'mo', g:'seion', stage:'s2', word:{t:'もり', kj:'森', m:'森林'}, loan:{t:'モデル', m:'模特兒'} },
+      // や行
+      { id:'ya', h:'や', k:'ヤ', r:'ya', g:'seion', stage:'s2', word:{t:'やま', kj:'山', m:'山'}, loan:{t:'ヤング', m:'年輕人'} },
+      { id:'yu', h:'ゆ', k:'ユ', r:'yu', g:'seion', stage:'s2', word:{t:'ゆき', kj:'雪', m:'雪'}, loan:{t:'ユニクロ', m:'UNIQLO'} },
+      { id:'yo', h:'よ', k:'ヨ', r:'yo', g:'seion', stage:'s2', word:{t:'よる', kj:'夜', m:'夜晚'}, loan:{t:'ヨーグルト', m:'優格'} },
+      // ら行
+      { id:'ra', h:'ら', k:'ラ', r:'ra', g:'seion', stage:'s2', word:{t:'らいねん', kj:'来年', m:'明年'}, loan:{t:'ラーメン', m:'拉麵'} },
+      { id:'ri', h:'り', k:'リ', r:'ri', g:'seion', stage:'s2', word:{t:'りんご', kj:'林檎', m:'蘋果'}, loan:{t:'リスト', m:'清單'} },
+      { id:'ru', h:'る', k:'ル', r:'ru', g:'seion', stage:'s2', word:{t:'るす', kj:'留守', m:'不在家'}, loan:{t:'ルール', m:'規則'} },
+      { id:'re', h:'れ', k:'レ', r:'re', g:'seion', stage:'s2', word:{t:'れきし', kj:'歴史', m:'歷史'}, loan:{t:'レストラン', m:'餐廳'} },
+      { id:'ro', h:'ろ', k:'ロ', r:'ro', g:'seion', stage:'s2', word:{t:'ろく', kj:'六', m:'六'}, loan:{t:'ロビー', m:'大廳'} },
+      // わ行・ん
+      { id:'wa', h:'わ', k:'ワ', r:'wa', g:'seion', stage:'s2', word:{t:'わたし', kj:'私', m:'我'}, loan:{t:'ワイン', m:'葡萄酒'} },
+      { id:'wo', h:'を', k:'ヲ', r:'o (wo)', g:'seion', stage:'s2', word:{t:'みずをのむ', kj:'水を飲む', m:'喝水（助詞）'}, loan:{t:'ヲタク', m:'御宅族'} },
+      { id:'n',  h:'ん', k:'ン', r:'n', g:'seion', stage:'s2', word:{t:'ほん', kj:'本', m:'書（撥音）'}, loan:{t:'パン', m:'麵包'} },
+
+      // 濁音・半濁音 (25)
+      { id:'ga', h:'が', k:'ガ', r:'ga', g:'dakuon', stage:'s3', word:{t:'がっこう', kj:'学校', m:'學校'}, loan:{t:'ガイド', m:'導遊'} },
+      { id:'gi', h:'ぎ', k:'ギ', r:'gi', g:'dakuon', stage:'s3', word:{t:'ぎんこう', kj:'銀行', m:'銀行'}, loan:{t:'ギター', m:'吉他'} },
+      { id:'gu', h:'ぐ', k:'グ', r:'gu', g:'dakuon', stage:'s3', word:{t:'ぐあい', kj:'具合', m:'身體狀況'}, loan:{t:'グラス', m:'玻璃杯'} },
+      { id:'ge', h:'げ', k:'ゲ', r:'ge', g:'dakuon', stage:'s3', word:{t:'げんき', kj:'元気', m:'有精神'}, loan:{t:'ゲーム', m:'遊戲'} },
+      { id:'go', h:'ご', k:'ゴ', r:'go', g:'dakuon', stage:'s3', word:{t:'ごはん', kj:'ご飯', m:'白飯／餐點'}, loan:{t:'ゴミ', m:'垃圾'} },
+
+      { id:'za', h:'ざ', k:'ザ', r:'za', g:'dakuon', stage:'s3', word:{t:'ざっし', kj:'雑誌', m:'雜誌'}, loan:{t:'ザック', m:'登山包'} },
+      { id:'ji', h:'じ', k:'ジ', r:'ji', g:'dakuon', stage:'s3', word:{t:'じかん', kj:'時間', m:'時間'}, loan:{t:'ジュース', m:'果汁'} },
+      { id:'zu', h:'ず', k:'ズ', r:'zu', g:'dakuon', stage:'s3', word:{t:'ちず', kj:'地図', m:'地圖'}, loan:{t:'ズボン', m:'長褲'} },
+      { id:'ze', h:'ぜ', k:'ゼ', r:'ze', g:'dakuon', stage:'s3', word:{t:'ぜんぶ', kj:'全部', m:'全部'}, loan:{t:'ゼロ', m:'零'} },
+      { id:'zo', h:'ぞ', k:'ゾ', r:'zo', g:'dakuon', stage:'s3', word:{t:'ぞう', kj:'象', m:'大象'}, loan:{t:'ゾーン', m:'區域'} },
+
+      { id:'da', h:'だ', k:'ダ', r:'da', g:'dakuon', stage:'s3', word:{t:'だいがく', kj:'大学', m:'大學'}, loan:{t:'ダンス', m:'跳舞'} },
+      { id:'ji2', h:'ぢ', k:'ヂ', r:'ji (di)', g:'dakuon', stage:'s3', word:{t:'はなぢ', kj:'鼻血', m:'流鼻血'}, loan:{t:'ヂ', m:'少用濁音'} },
+      { id:'zu2', h:'づ', k:'ヅ', r:'zu (du)', g:'dakuon', stage:'s3', word:{t:'つづく', kj:'続く', m:'繼續'}, loan:{t:'ヅ', m:'少用濁音'} },
+      { id:'de', h:'で', k:'デ', r:'de', g:'dakuon', stage:'s3', word:{t:'でんしゃ', kj:'電車', m:'電車'}, loan:{t:'デパート', m:'百貨公司'} },
+      { id:'do', h:'ど', k:'ド', r:'do', g:'dakuon', stage:'s3', word:{t:'どようび', kj:'土曜日', m:'星期六'}, loan:{t:'ドア', m:'門'} },
+
+      { id:'ba', h:'ば', k:'バ', r:'ba', g:'dakuon', stage:'s3', word:{t:'ばしょ', kj:'場所', m:'地點'}, loan:{t:'バス', m:'公車'} },
+      { id:'bi', h:'び', k:'ビ', r:'bi', g:'dakuon', stage:'s3', word:{t:'びょういん', kj:'病院', m:'醫院'}, loan:{t:'ビール', m:'啤酒'} },
+      { id:'bu', h:'ぶ', k:'ブ', r:'bu', g:'dakuon', stage:'s3', word:{t:'ぶたにく', kj:'豚肉', m:'豬肉'}, loan:{t:'ブログ', m:'部落格'} },
+      { id:'be', h:'べ', k:'ベ', r:'be', g:'dakuon', stage:'s3', word:{t:'べんきょう', kj:'勉強', m:'讀書學習'}, loan:{t:'ベッド', m:'床'} },
+      { id:'bo', h:'ぼ', k:'ボ', r:'bo', g:'dakuon', stage:'s3', word:{t:'ぼうし', kj:'帽子', m:'帽子'}, loan:{t:'ボタン', m:'按鈕'} },
+
+      { id:'pa', h:'ぱ', k:'パ', r:'pa', g:'dakuon', stage:'s3', word:{t:'ぱんや', kj:'パン屋', m:'麵包店'}, loan:{t:'パソコン', m:'電腦'} },
+      { id:'pi', h:'ぴ', k:'ピ', r:'pi', g:'dakuon', stage:'s3', word:{t:'ぴかぴか', kj:'ぴかぴか', m:'閃亮亮'}, loan:{t:'ピザ', m:'披薩'} },
+      { id:'pu', h:'ぷ', k:'プ', r:'pu', g:'dakuon', stage:'s3', word:{t:'てんぷら', kj:'天ぷら', m:'天婦羅'}, loan:{t:'プレゼント', m:'禮物'} },
+      { id:'pe', h:'ぺ', k:'ペ', r:'pe', g:'dakuon', stage:'s3', word:{t:'ぺこぺこ', kj:'ぺこぺこ', m:'肚子好餓'}, loan:{t:'ペン', m:'筆'} },
+      { id:'po', h:'ぽ', k:'ポ', r:'po', g:'dakuon', stage:'s3', word:{t:'さんぽ', kj:'散歩', m:'散步'}, loan:{t:'ポスト', m:'郵筒'} }
+    ];
+
+    const KANA_MAP = Object.fromEntries(KANA_DATA.map(k => [k.id, k]));
+
+    // 5-column layout map for Seion (null = blank cell)
+    const SEION_LAYOUT = [
+      'a','i','u','e','o',
+      'ka','ki','ku','ke','ko',
+      'sa','shi','su','se','so',
+      'ta','chi','tsu','te','to',
+      'na','ni','nu','ne','no',
+      'ha','hi','fu','he','ho',
+      'ma','mi','mu','me','mo',
+      'ya',null,'yu',null,'yo',
+      'ra','ri','ru','re','ro',
+      'wa',null,'wo',null,'n'
+    ];
+
+    const DAKUON_LAYOUT = [
+      'ga','gi','gu','ge','go',
+      'za','ji','zu','ze','zo',
+      'da','ji2','zu2','de','do',
+      'ba','bi','bu','be','bo',
+      'pa','pi','pu','pe','po'
+    ];
+
+    // 15 Confusable Twin Groups
+    const TWINS_DATA = [
+      { id:'t1', script:'hira', ids:['nu','me'], tip:'「ぬ」尾巴多一個小捲圈（像麵條），「め」直接俐落收尾。' },
+      { id:'t2', script:'hira', ids:['ne','re','wa'], tip:'「ね」尾巴打結、「れ」往右飛出去、「わ」圓滾滾像肚子。' },
+      { id:'t3', script:'hira', ids:['sa','ki'], tip:'「さ」只有一橫、「き」有兩橫（像鑰匙 Key 的齒）。' },
+      { id:'t4', script:'hira', ids:['ha','ho'], tip:'「ほ」上面多一橫而且豎筆不出頭（像屋頂蓋住）。' },
+      { id:'t5', script:'hira', ids:['ru','ro'], tip:'「る」尾巴多一個小圓圈，「ろ」像數字 3 沒有圈。' },
+      { id:'t6', script:'hira', ids:['a','o'], tip:'「あ」內部是交叉圓弧；「お」右上角多一點、下面繞大圈。' },
+      { id:'t7', script:'hira', ids:['i','ko'], tip:'「い」是左右兩豎、「こ」是上下兩橫。' },
+      { id:'t8', script:'hira', ids:['chi','ra'], tip:'「ち」上面一橫貫穿、「ら」上面只是分開的一點。' },
+      { id:'t9', script:'kata', ids:['shi','tsu'], tip:'「シ」兩點偏直排、由下往上挑（看右邊）；「ツ」兩點偏橫排、由上往下撇（看下面）。' },
+      { id:'t10', script:'kata', ids:['so','n'], tip:'「ソ」一點偏直、由上往下撇；「ン」一點偏橫、由下往上挑。' },
+      { id:'t11', script:'kata', ids:['ku','ke','ta'], tip:'「ク」像 7 加一撇、「ケ」左邊多一豎像 K、「タ」中間多一點像夕陽的夕。' },
+      { id:'t12', script:'kata', ids:['u','wa','fu'], tip:'「フ」沒豎筆、「ワ」左邊有一豎、「ウ」頭頂多一豎像蓋子。' },
+      { id:'t13', script:'kata', ids:['ko','yu','yo'], tip:'「コ」開口向左、「ユ」底部往右伸長、「ヨ」中間多一橫。' },
+      { id:'t14', script:'kata', ids:['nu','su','ma'], tip:'「ヌ」中間打叉、「ス」像人邁步、「マ」下方只有一點。' },
+      { id:'t15', script:'kata', ids:['a','ma','ya'], tip:'「ア」左下彎撇、「マ」下方一點、「ヤ」中間有一長斜豎貫穿。' }
+    ];
+
+    // =========================================================
+    // 2. PERSISTENT STATE (localStorage)
+    // =========================================================
+    const STORAGE_KEY = 'gojuon_pwa_state_v1';
+
+    function defaultState() {
+      return {
+        mastery: {},   // key: "hira:a" or "kata:a" -> 0, 1, 2
+        mistakes: {},  // key: "hira:a" -> count
+        quizCount: 0,
+        rate: 0.9
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed);
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateHeaderProgress();
+    }
+
+    function mKey(script, id) {
+      return `${script}:${id}`;
+    }
+
+    function getMastery(script, id) {
+      return state.mastery[mKey(script, id)] || 0;
+    }
+
+    function setMastery(script, id, lvl) {
+      state.mastery[mKey(script, id)] = lvl;
+      if (lvl === 2) {
+        delete state.mistakes[mKey(script, id)];
+      }
+      saveState();
+    }
+
+    // =========================================================
+    // 3. DUAL-TRACK iOS-HARDENED AUDIO ENGINE
+    // =========================================================
+    let CUSTOM_AUDIO_FILES = {}; // Loaded from ./audio/manifest.json
+    let jaVoice = null;
+    let activeAudioEl = null;
+
+    // Fetch optional MP3 manifest
+    fetch('./audio/manifest.json')
+      .then(r => r.ok ? r.json() : {})
+      .then(data => {
+        if (data && typeof data === 'object') {
+          CUSTOM_AUDIO_FILES = data;
+        }
+      })
+      .catch(() => {});
+
+    function pickJapaneseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      // Prefer high-quality iOS Kyoko/Otoya or Google Japanese voices
+      const jaList = voices.filter(v => (v.lang || '').toLowerCase().startsWith('ja'));
+      if (!jaList.length) return null;
+      return (
+        jaList.find(v => /kyoko|o-ren|google|enhanced/i.test(v.name)) ||
+        jaList.find(v => v.localService) ||
+        jaList[0]
+      );
+    }
+
+    if ('speechSynthesis' in window) {
+      jaVoice = pickJapaneseVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        jaVoice = pickJapaneseVoice();
+      };
+    }
+
+    // Prevent single kana particle misreading on iOS/Android TTS
+    const SINGLE_TTS_SAFE_MAP = {
+      'は': 'ハ',
+      'へ': 'ヘ',
+      'を': 'オ',
+      'ヲ': 'オ'
+    };
+
+    function speakText(text, audioKey = null, onDiag = null) {
+      // Track A: Custom MP3 if available
+      if (audioKey && CUSTOM_AUDIO_FILES[audioKey]) {
+        try {
+          if (activeAudioEl) {
+            activeAudioEl.pause();
+            activeAudioEl.currentTime = 0;
+          }
+          activeAudioEl = new Audio('./audio/' + CUSTOM_AUDIO_FILES[audioKey]);
+          activeAudioEl.playbackRate = state.rate < 0.8 ? 0.8 : 1.0;
+          activeAudioEl.play().then(() => {
+            if (onDiag) onDiag('mp3', '使用自訂 MP3 音檔播放成功');
+          }).catch(() => {
+            speakViaTTS(text, onDiag);
+          });
+          return;
+        } catch (e) {}
+      }
+      // Track B: Synchronous Web Speech API (iOS user-gesture compliant)
+      speakViaTTS(text, onDiag);
+    }
+
+    function speakViaTTS(text, onDiag = null) {
+      if (!('speechSynthesis' in window)) {
+        if (onDiag) onDiag('unsupported', '此瀏覽器不支援語音合成功能。');
+        showToast('此瀏覽器不支援內建語音');
+        return;
+      }
+
+      const safeText = SINGLE_TTS_SAFE_MAP[text] || text;
+
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(safeText);
+        utt.lang = 'ja-JP';
+        utt.rate = state.rate || 0.9;
+        utt.pitch = 1.0;
+        if (!jaVoice) jaVoice = pickJapaneseVoice();
+        if (jaVoice) utt.voice = jaVoice;
+
+        let started = false;
+        utt.onstart = () => {
+          started = true;
+          if (onDiag) {
+            const vName = jaVoice ? `${jaVoice.name} (${jaVoice.lang})` : '系統預設 ja-JP';
+            onDiag('ok', `發音正常！目前使用語音：${vName}`);
+          }
+        };
+        utt.onerror = (ev) => {
+          if (onDiag) onDiag('error', `語音引擎回報錯誤（${ev.error || '未知'}），請確認裝置已安裝日文語音包。`);
+        };
+
+        window.speechSynthesis.speak(utt);
+
+        if (onDiag) {
+          setTimeout(() => {
+            if (!started) {
+              const vCount = (window.speechSynthesis.getVoices() || []).filter(v => (v.lang||'').toLowerCase().startsWith('ja')).length;
+              if (vCount === 0) {
+                onDiag('warn', '未偵測到日文語音包，請至手機「文字轉語音」設定下載日文（日本）語音。');
+              } else {
+                onDiag('warn', '已送出語音指令。若聽不到聲音，請確認 iPhone 側邊靜音開關已關閉並調大媒體音量。');
+              }
+            }
+          }, 900);
+        }
+      } catch (e) {
+        if (onDiag) onDiag('error', '發音啟動失敗，請改用 Safari 或 Chrome 開啟。');
+      }
+    }
+
+    // =========================================================
+    // 4. UI NAVIGATION & TOAST
+    // =========================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+
+      if (tabName === 'chart') renderChart();
+      if (tabName === 'twins') renderTwins();
+      if (tabName === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function updateHeaderProgress() {
+      let mastered = 0;
+      KANA_DATA.forEach(k => {
+        if (getMastery('hira', k.id) === 2) mastered++;
+        if (getMastery('kata', k.id) === 2) mastered++;
+      });
+      document.getElementById('headerProgressPill').textContent = `已精通 ${mastered} / 142`;
+    }
+
+    // =========================================================
+    // 5. TAB 1: HEATMAP CHART & DETAIL SHEET
+    // =========================================================
+    let chartScript = 'hira';
+    let chartGroup = 'seion';
+    let currentDetailId = null;
+
+    function setChartScript(sc) {
+      chartScript = sc;
+      document.getElementById('btnScriptHira').classList.toggle('active', sc === 'hira');
+      document.getElementById('btnScriptKata').classList.toggle('active', sc === 'kata');
+      renderChart();
+    }
+
+    function setChartGroup(gr) {
+      chartGroup = gr;
+      document.getElementById('btnGroupSeion').classList.toggle('active', gr === 'seion');
+      document.getElementById('btnGroupDakuon').classList.toggle('active', gr === 'dakuon');
+      renderChart();
+    }
+
+    function renderChart() {
+      const grid = document.getElementById('kanaGrid');
+      const layout = chartGroup === 'seion' ? SEION_LAYOUT : DAKUON_LAYOUT;
+      grid.innerHTML = '';
+
+      layout.forEach(id => {
+        if (!id) {
+          const empty = document.createElement('div');
+          empty.className = 'kana-cell empty';
+          grid.appendChild(empty);
+          return;
+        }
+        const item = KANA_MAP[id];
+        const char = chartScript === 'hira' ? item.h : item.k;
+        const lvl = getMastery(chartScript, id);
+        const hasMistake = (state.mistakes[mKey(chartScript, id)] || 0) > 0;
+
+        const btn = document.createElement('button');
+        btn.className = `kana-cell lvl-${lvl}`;
+        btn.innerHTML = `
+          ${hasMistake ? '<span class="mistake-pip"></span>' : ''}
+          <span class="kana-char kana-font">${char}</span>
+          <span class="kana-romaji">${item.r}</span>
+        `;
+        btn.onclick = () => {
+          speakText(char, id);
+          openDetailSheet(id, chartScript);
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function openDetailSheet(id, script) {
+      currentDetailId = id;
+      const item = KANA_MAP[id];
+      const mainChar = script === 'hira' ? item.h : item.k;
+      const altChar = script === 'hira' ? item.k : item.h;
+
+      document.getElementById('shMain').textContent = mainChar;
+      document.getElementById('shAlt').textContent = altChar;
+      document.getElementById('shRomaji').textContent = item.r;
+
+      document.getElementById('shSpeakBtn').onclick = () => speakText(mainChar, id);
+
+      document.getElementById('shWordJp').textContent = item.word.t;
+      document.getElementById('shWordMeta').textContent = `基礎單字：${item.word.kj}（${item.word.m}）`;
+      document.getElementById('shWordCard').onclick = () => speakText(item.word.t);
+
+      document.getElementById('shLoanJp').textContent = item.loan.t;
+      document.getElementById('shLoanMeta').textContent = `外來語：${item.loan.m}`;
+      document.getElementById('shLoanCard').onclick = () => speakText(item.loan.t);
+
+      refreshDetailMasteryButtons(script, id);
+      document.getElementById('detailSheet').classList.add('open');
+    }
+
+    function refreshDetailMasteryButtons(script, id) {
+      const lvl = getMastery(script, id);
+      [0, 1, 2].forEach(n => {
+        const b = document.getElementById('mBtn' + n);
+        b.className = 'm-btn' + (lvl === n ? ` sel-${n}` : '');
+      });
+    }
+
+    function setDetailMastery(lvl) {
+      if (!currentDetailId) return;
+      setMastery(chartScript, currentDetailId, lvl);
+      refreshDetailMasteryButtons(chartScript, currentDetailId);
+      renderChart();
+    }
+
+    function closeSheet(e) {
+      if (e && e.target !== document.getElementById('detailSheet')) return;
+      document.getElementById('detailSheet').classList.remove('open');
+    }
+
+    // =========================================================
+    // 6. TAB 2: SMART WEIGHTED QUIZ (iOS SYNCHRONOUS AUDIO)
+    // =========================================================
+    const quizCfg = {
+      script: 'hira',
+      stage: 'seion_all',
+      mode: 'mix'
+    };
+
+    let quizSession = null;
+
+    function setQuizOpt(key, val) {
+      quizCfg[key] = val;
+      if (key === 'script') {
+        document.getElementById('qScriptHira').classList.toggle('active', val === 'hira');
+        document.getElementById('qScriptKata').classList.toggle('active', val === 'kata');
+        document.getElementById('qScriptMix').classList.toggle('active', val === 'mix');
+      } else if (key === 'stage') {
+        document.querySelectorAll('#stageChips .chip').forEach(c => c.classList.toggle('active', c.dataset.val === val));
+      } else if (key === 'mode') {
+        document.querySelectorAll('#modeChips .chip').forEach(c => c.classList.toggle('active', c.dataset.val === val));
+      }
+    }
+
+    function getStagePool(stage) {
+      if (stage === 'seion_all') return KANA_DATA.filter(k => k.g === 'seion');
+      if (stage === 's1') return KANA_DATA.filter(k => k.stage === 's1');
+      if (stage === 's2') return KANA_DATA.filter(k => k.stage === 's2');
+      if (stage === 's3') return KANA_DATA.filter(k => k.stage === 's3');
+      return KANA_DATA.slice();
+    }
+
+    function weightedPick(pool, scriptPref, count) {
+      const picked = [];
+      const candidates = pool.slice();
+
+      for (let i = 0; i < count && candidates.length > 0; i++) {
+        const weights = candidates.map(item => {
+          const sc = scriptPref === 'mix' ? (Math.random() < 0.5 ? 'hira' : 'kata') : scriptPref;
+          const lvl = getMastery(sc, item.id);
+          const err = state.mistakes[mKey(sc, item.id)] || 0;
+          let w = lvl === 0 ? 4 : (lvl === 1 ? 2.5 : 1);
+          w += err * 3;
+          return w;
+        });
+
+        const total = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * total;
+        let idx = 0;
+        for (let j = 0; j < weights.length; j++) {
+          r -= weights[j];
+          if (r <= 0) { idx = j; break; }
+        }
+        picked.push(candidates[idx]);
+        if (candidates.length > count - i) {
+          candidates.splice(idx, 1);
+        }
+      }
+      return picked;
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuestion(item, pool, scriptPref, modePref, customDistractors = null) {
+      const sc = scriptPref === 'mix' ? (Math.random() < 0.5 ? 'hira' : 'kata') : scriptPref;
+      const modes = ['listen', 'romaji', 'pair', 'word'];
+      const mode = modePref === 'mix' ? modes[Math.floor(Math.random() * modes.length)] : modePref;
+
+      const distractors = [];
+      if (customDistractors && customDistractors.length) {
+        customDistractors.forEach(d => {
+          if (d.id !== item.id) distractors.push(d);
+        });
+      }
+      const others = shuffle(pool.filter(x => x.id !== item.id && x.r !== item.r && !distractors.some(d => d.id === x.id)));
+      while (distractors.length < 3 && others.length) {
+        distractors.push(others.shift());
+      }
+
+      const choices = shuffle([item, ...distractors]);
+      const mainChar = sc === 'hira' ? item.h : item.k;
+      const altChar = sc === 'hira' ? item.k : item.h;
+
+      if (mode === 'listen') {
+        return {
+          mode, sc, item,
+          badge: '聽音選字',
+          speak: mainChar,
+          audioKey: item.id,
+          promptChar: null,
+          promptSub: '點擊喇叭聆聽發音，選出正確的假名',
+          options: choices.map(c => ({ id: c.id, label: sc === 'hira' ? c.h : c.k, isKana: true })),
+          answerId: item.id
+        };
+      }
+      if (mode === 'romaji') {
+        return {
+          mode, sc, item,
+          badge: '看字選羅馬拼音',
+          speak: mainChar,
+          audioKey: item.id,
+          promptChar: mainChar,
+          promptSub: '這個假名的讀音是？',
+          options: choices.map(c => ({ id: c.id, label: c.r, isKana: false })),
+          answerId: item.id
+        };
+      }
+      if (mode === 'pair') {
+        return {
+          mode, sc, item,
+          badge: sc === 'hira' ? '平假名 → 找片假名' : '片假名 → 找平假名',
+          speak: mainChar,
+          audioKey: item.id,
+          promptChar: mainChar,
+          promptSub: sc === 'hira' ? '請選出對應的片假名' : '請選出對應的平假名',
+          options: choices.map(c => ({ id: c.id, label: sc === 'hira' ? c.k : c.h, isKana: true })),
+          answerId: item.id
+        };
+      }
+      // word mode
+      const wordObj = sc === 'hira'
+        ? { text: item.word.t, meaning: `${item.word.m}（${item.word.kj}）` }
+        : { text: item.loan.t, meaning: item.loan.m };
+
+      return {
+        mode: 'word', sc, item,
+        badge: sc === 'hira' ? 'N5 基礎單字認讀' : '生活外來語認讀',
+        speak: wordObj.text,
+        audioKey: null,
+        promptChar: wordObj.text,
+        promptSub: '聽發音並選出正確的中文意思',
+        options: choices.map(c => ({
+          id: c.id,
+          label: sc === 'hira' ? c.word.m : c.loan.m,
+          isKana: false
+        })),
+        answerId: item.id,
+        wordMeaning: wordObj.meaning
+      };
+    }
+
+    function startQuiz(customConfig = null) {
+      let questions = [];
+      let replayArgs = customConfig;
+
+      if (customConfig && customConfig.type === 'mistakes') {
+        const keys = Object.keys(state.mistakes);
+        const items = keys.map(k => {
+          const [sc, id] = k.split(':');
+          return { sc, item: KANA_MAP[id] };
+        }).filter(x => x.item);
+        const picked = shuffle(items).slice(0, 10);
+        questions = picked.map(x => buildQuestion(x.item, KANA_DATA, x.sc, 'listen'));
+      } else if (customConfig && customConfig.type === 'twins') {
+        const groups = customConfig.groupId
+          ? TWINS_DATA.filter(g => g.id === customConfig.groupId)
+          : TWINS_DATA;
+        const totalQ = customConfig.groupId ? 6 : 10;
+        for (let i = 0; i < totalQ; i++) {
+          const g = groups[i % groups.length];
+          const targetId = g.ids[Math.floor(Math.random() * g.ids.length)];
+          const target = KANA_MAP[targetId];
+          const dist = g.ids.filter(id => id !== targetId).map(id => KANA_MAP[id]);
+          const q = buildQuestion(target, KANA_DATA, g.script, 'listen', dist);
+          q.twinTip = g.tip;
+          q.badge = '易混淆聽音特訓';
+          questions.push(q);
+        }
+      } else {
+        const pool = getStagePool(quizCfg.stage);
+        const picked = weightedPick(pool, quizCfg.script, 10);
+        questions = picked.map(item => buildQuestion(item, pool, quizCfg.script, quizCfg.mode));
+      }
+
+      if (!questions.length) {
+        showToast('目前沒有可測驗的題目');
+        return;
+      }
+
+      quizSession = {
+        questions,
+        index: 0,
+        correctCount: 0,
+        wrongItems: [],
+        answered: false,
+        replayArgs
+      };
+
+      switchTab('quiz');
+      document.getElementById('quizSetupView').style.display = 'none';
+      document.getElementById('quizResultView').style.display = 'none';
+      document.getElementById('quizPlayView').style.display = 'block';
+
+      // Synchronously render & speak inside user click handler (iOS audio unlock!)
+      renderCurrentQuestion(true);
+    }
+
+    function renderCurrentQuestion(autoSpeak) {
+      const q = quizSession.questions[quizSession.index];
+      const total = quizSession.questions.length;
+      quizSession.answered = false;
+
+      document.getElementById('quizCounter').textContent = `第 ${quizSession.index + 1} / ${total} 題`;
+      document.getElementById('quizProgressFill').style.width = `${((quizSession.index + 1) / total) * 100}%`;
+
+      const promptBox = document.getElementById('quizPromptBox');
+      promptBox.innerHTML = `
+        <div class="quiz-type-badge">${q.badge}</div>
+        ${q.promptChar ? `<div class="quiz-main-char kana-font" style="${q.mode === 'word' ? 'font-size:40px;' : ''}">${q.promptChar}</div>` : ''}
+        <div class="quiz-sub-hint">${q.promptSub}</div>
+        <button class="audio-big-btn" id="qSpeakBtn">🔊 ${q.mode === 'listen' ? '再聽一次發音' : '聆聽發音'}</button>
+      `;
+
+      document.getElementById('qSpeakBtn').onclick = () => speakText(q.speak, q.audioKey);
+
+      const optWrap = document.getElementById('quizOptions');
+      optWrap.innerHTML = '';
+      q.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn ' + (opt.isKana ? 'kana-font' : 'text-opt');
+        b.textContent = opt.label;
+        b.onclick = () => handleQuizAnswer(opt.id, b);
+        optWrap.appendChild(b);
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      fb.className = 'feedback-box';
+      fb.innerHTML = '';
+
+      const nextBtn = document.getElementById('quizNextBtn');
+      nextBtn.style.display = 'none';
+      nextBtn.textContent = quizSession.index + 1 < total ? '下一題 →' : '查看成績結果';
+
+      if (autoSpeak) {
+        speakText(q.speak, q.audioKey);
+      }
+    }
+
+    function handleQuizAnswer(selectedId, btnEl) {
+      if (quizSession.answered) return;
+      quizSession.answered = true;
+
+      const q = quizSession.questions[quizSession.index];
+      const isCorrect = selectedId === q.answerId;
+      const key = mKey(q.sc, q.item.id);
+
+      const allBtns = document.querySelectorAll('#quizOptions .opt-btn');
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        if (q.options[idx].id === q.answerId) {
+          b.classList.add('correct');
+        }
+      });
+
+      if (isCorrect) {
+        quizSession.correctCount++;
+        const cur = getMastery(q.sc, q.item.id);
+        setMastery(q.sc, q.item.id, Math.min(2, cur + 1));
+      } else {
+        btnEl.classList.add('wrong');
+        state.mistakes[key] = (state.mistakes[key] || 0) + 1;
+        if (getMastery(q.sc, q.item.id) === 2) {
+          state.mastery[key] = 1;
+        }
+        saveState();
+        quizSession.wrongItems.push(q);
+      }
+
+      const charPair = `${q.item.h} / ${q.item.k}（${q.item.r}）`;
+      const extraInfo = q.twinTip
+        ? `<br>💡 辨識口訣：${q.twinTip}`
+        : (q.mode === 'word'
+            ? `<br>單字：${q.speak} ＝ ${q.wordMeaning}`
+            : `<br>綁定單字：${q.sc === 'hira' ? `${q.item.word.t}（${q.item.word.m}）` : `${q.item.loan.t}（${q.item.loan.m}）`}`);
+
+      const fb = document.getElementById('quizFeedback');
+      fb.className = `feedback-box show ${isCorrect ? 'ok' : 'ng'}`;
+      fb.innerHTML = `<strong>${isCorrect ? '✓ 答對了！' : '✕ 再記一下！'}</strong> ${charPair}${extraInfo}`;
+
+      document.getElementById('quizNextBtn').style.display = 'inline-flex';
+    }
+
+    // Synchronous next-question click -> guarantees iOS audio playback!
+    function nextQuizQuestion() {
+      if (!quizSession) return;
+      if (quizSession.index + 1 < quizSession.questions.length) {
+        quizSession.index++;
+        renderCurrentQuestion(true);
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      state.quizCount = (state.quizCount || 0) + 1;
+      saveState();
+
+      document.getElementById('quizPlayView').style.display = 'none';
+      document.getElementById('quizResultView').style.display = 'block';
+
+      const total = quizSession.questions.length;
+      const score = quizSession.correctCount;
+      const pct = Math.round((score / total) * 100);
+
+      document.getElementById('resEmoji').textContent = pct >= 90 ? '🎉' : (pct >= 70 ? '👏' : '💪');
+      document.getElementById('resTitle').textContent = pct === 100 ? '全對太強了！' : (pct >= 70 ? '表現很不錯！' : '多聽幾次就會熟！');
+      document.getElementById('resScore').textContent = `答對 ${score} / ${total} 題（正確率 ${pct}%）`;
+
+      const mBox = document.getElementById('resMistakesBox');
+      if (quizSession.wrongItems.length === 0) {
+        mBox.innerHTML = `<div style="text-align:center; font-size:13px; color:var(--matcha);">本回沒有錯題，熱度圖已自動升級！</div>`;
+      } else {
+        const chips = quizSession.wrongItems.map(q => {
+          const ch = q.sc === 'hira' ? q.item.h : q.item.k;
+          return `<button class="mistake-chip kana-font" onclick="speakText('${ch}','${q.item.id}')">${ch} <span style="font-size:12px;font-family:'Noto Sans TC',sans-serif;">${q.item.r} 🔊</span></button>`;
+        }).join('');
+        mBox.innerHTML = `<div style="font-size:13px; font-weight:700; margin-bottom:8px;">本回錯題（點擊再聽一次，已自動加入錯題本）：</div><div class="mistake-list">${chips}</div>`;
+      }
+    }
+
+    function exitQuiz() {
+      quizSession = null;
+      document.getElementById('quizPlayView').style.display = 'none';
+      document.getElementById('quizResultView').style.display = 'none';
+      document.getElementById('quizSetupView').style.display = 'block';
+    }
+
+    function restartSameQuiz() {
+      const args = quizSession ? quizSession.replayArgs : null;
+      startQuiz(args);
+    }
+
+    // =========================================================
+    // 7. TAB 3: CONFUSABLE TWINS DRILL
+    // =========================================================
+    let twinsFilter = 'all';
+
+    function setTwinsFilter(f) {
+      twinsFilter = f;
+      document.getElementById('twinsAllBtn').classList.toggle('active', f === 'all');
+      document.getElementById('twinsHiraBtn').classList.toggle('active', f === 'hira');
+      document.getElementById('twinsKataBtn').classList.toggle('active', f === 'kata');
+      renderTwins();
+    }
+
+    function renderTwins() {
+      const list = document.getElementById('twinsList');
+      const items = twinsFilter === 'all' ? TWINS_DATA : TWINS_DATA.filter(t => t.script === twinsFilter);
+      list.innerHTML = '';
+
+      items.forEach(group => {
+        const card = document.createElement('div');
+        card.className = 'twin-card';
+
+        const charBtns = group.ids.map(id => {
+          const k = KANA_MAP[id];
+          const ch = group.script === 'hira' ? k.h : k.k;
+          return `
+            <button class="twin-char-btn" onclick="speakText('${ch}','${id}')">
+              <div class="big kana-font">${ch}</div>
+              <div class="rom">${k.r} 🔊</div>
+            </button>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="twin-header">
+            <span class="twin-tag">${group.script === 'hira' ? '平假名對照' : '片假名對照'}</span>
+            <button class="btn btn-soft btn-sm" onclick="startTwinsDrill('${group.id}')">單組特訓 →</button>
+          </div>
+          <div class="twin-chars">${charBtns}</div>
+          <div class="twin-tip">💡 ${group.tip}</div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function startTwinsDrill(groupId) {
+      startQuiz({ type: 'twins', groupId });
+    }
+
+    // =========================================================
+    // 8. TAB 4: STATS & SETTINGS (NO PROGRESS CODE)
+    // =========================================================
+    let resetConfirmStep = false;
+    let resetTimer = null;
+
+    function renderSettings() {
+      let hMaster = 0, kMaster = 0;
+      KANA_DATA.forEach(k => {
+        if (getMastery('hira', k.id) === 2) hMaster++;
+        if (getMastery('kata', k.id) === 2) kMaster++;
+      });
+      const totalMaster = hMaster + kMaster;
+      const pct = Math.round((totalMaster / 142) * 100);
+
+      document.getElementById('statHira').textContent = `${hMaster}/71`;
+      document.getElementById('statKata').textContent = `${kMaster}/71`;
+      document.getElementById('statQuizCount').textContent = state.quizCount || 0;
+      document.getElementById('statPctText').textContent = `${pct}%`;
+      document.getElementById('statPctBar').style.width = `${pct}%`;
+
+      document.getElementById('rateNormalBtn').classList.toggle('active', state.rate >= 0.8);
+      document.getElementById('rateSlowBtn').classList.toggle('active', state.rate < 0.8);
+
+      // Mistakes
+      const mKeys = Object.keys(state.mistakes);
+      document.getElementById('mistakeCountLabel').textContent = `${mKeys.length} 個待加強`;
+      const mWrap = document.getElementById('mistakeContainer');
+
+      if (!mKeys.length) {
+        mWrap.innerHTML = `<div style="font-size:13px; color:var(--ink-muted); padding:6px 0;">目前沒有錯題！測驗時答錯的假名會自動收錄在這裡。</div>`;
+      } else {
+        const chips = mKeys.map(k => {
+          const [sc, id] = k.split(':');
+          const item = KANA_MAP[id];
+          if (!item) return '';
+          const ch = sc === 'hira' ? item.h : item.k;
+          return `<button class="mistake-chip kana-font" onclick="speakText('${ch}','${id}')">${ch}<span style="font-size:12px;font-family:'Noto Sans TC',sans-serif;">${item.r}</span></button>`;
+        }).join('');
+        mWrap.innerHTML = `
+          <div class="mistake-list">${chips}</div>
+          <button class="btn btn-primary" onclick="startQuiz({type:'mistakes'})">一鍵複習錯題本</button>
+        `;
+      }
+    }
+
+    function setSpeechRate(r) {
+      state.rate = r;
+      saveState();
+      renderSettings();
+      speakText('あいうえお');
+      showToast(r < 0.8 ? '已切換為慢速發音' : '已切換為標準語速');
+    }
+
+    function runAudioTest() {
+      const box = document.getElementById('audioDiagBox');
+      box.textContent = '正在測試日語發音「あ、い、う、え、お」...';
+      speakText('あ、い、う、え、お', null, (status, msg) => {
+        box.textContent = msg;
+      });
+    }
+
+    function handleResetClick() {
+      const btn = document.getElementById('resetBtn');
+      if (!resetConfirmStep) {
+        resetConfirmStep = true;
+        btn.textContent = '再次點擊確認清除';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetConfirmStep = false;
+          btn.textContent = '重置紀錄';
+        }, 4000);
+        return;
+      }
+      resetConfirmStep = false;
+      clearTimeout(resetTimer);
+      btn.textContent = '重置紀錄';
+      state = defaultState();
+      saveState();
+      renderSettings();
+      renderChart();
+      showToast('已重置所有學習進度');
+    }
+
+    // =========================================================
+    // 9. INIT & SERVICE WORKER REGISTRATION
+    // =========================================================
+    updateHeaderProgress();
+    renderChart();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('SW registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
