@@ -1401,7 +1401,9 @@
 
     function getProgress(id) {
       if (!appState.progress[id]) {
-        appState.progress[id] = { lv: 0, ok: 0, ng: 0 };
+        appState.progress[id] = { lv: 0, ok: 0, ng: 0, inMistake: false };
+      } else if (typeof appState.progress[id].inMistake === 'undefined') {
+        appState.progress[id].inMistake = appState.progress[id].ng > 0;
       }
       return appState.progress[id];
     }
@@ -1750,6 +1752,7 @@
       if (!activeSheetId) return;
       const p = getProgress(activeSheetId);
       p.lv = lv;
+      if (lv === 2) p.inMistake = false;
       saveState();
       refreshSheetMasteryUI(p);
       renderChart();
@@ -1801,7 +1804,7 @@
         const weights = src.map(item => {
           const p = getProgress(item.id);
           let w = p.lv === 0 ? 5 : (p.lv === 1 ? 3 : 1);
-          w += Math.min(p.ng * 2.5, 10);
+          if (p.inMistake) w += 6;
           return w;
         });
         const totalW = weights.reduce((s, w) => s + w, 0);
@@ -2037,9 +2040,10 @@
     }
 
     function startMistakeReviewQuiz() {
-      const weak = KANA_DATA.filter(k => getProgress(k.id).ng > 0);
+      const weak = KANA_DATA.filter(k => getProgress(k.id).inMistake);
       if (!weak.length) {
-        showToast('目前沒有錯題，表現超棒！');
+        showToast('錯題本已清空，表現超棒！');
+        exitQuiz();
         return;
       }
       launchQuiz({
@@ -2048,7 +2052,8 @@
         distractorPool: KANA_DATA,
         script: 'mix',
         mode: 'mix',
-        count: Math.min(10, Math.max(weak.length, 5))
+        count: Math.min(10, weak.length),
+        isMistakeReview: true
       });
     }
 
@@ -2061,6 +2066,8 @@
         startConfusingGroupQuiz(lastQuizConfig.customGroupId);
       } else if (lastQuizConfig.allConfusing) {
         startAllConfusingQuiz();
+      } else if (lastQuizConfig.isMistakeReview) {
+        startMistakeReviewQuiz();
       } else {
         launchQuiz(lastQuizConfig);
       }
@@ -2136,14 +2143,20 @@
       });
 
       const p = getProgress(q.item.id);
+      let clearedMistake = false;
       if (chosen.isCorrect) {
         currentQuiz.ok++;
         p.ok++;
         appState.totalOk++;
+        if (p.inMistake) {
+          p.inMistake = false;
+          clearedMistake = true;
+        }
         if (p.lv === 0) p.lv = 1;
         if (p.ok >= 3 && p.ok >= p.ng * 2) p.lv = 2;
       } else {
         p.ng++;
+        p.inMistake = true;
         appState.totalNg++;
         if (p.lv === 2) p.lv = 1;
         if (!currentQuiz.missedIds.includes(q.item.id)) {
@@ -2155,7 +2168,9 @@
 
       const fb = document.getElementById('quizFeedback');
       fb.className = 'quiz-feedback ' + (chosen.isCorrect ? 'ok' : 'ng');
-      document.getElementById('quizFeedbackHead').textContent = chosen.isCorrect ? '✅ 答對了！' : '❌ 差一點，再記一次！';
+      document.getElementById('quizFeedbackHead').textContent = chosen.isCorrect
+        ? (clearedMistake ? '✅ 答對了！（已移出錯題本）' : '✅ 答對了！')
+        : '❌ 差一點，再記一次！';
       const fbSpeakBtn = document.getElementById('quizFeedbackSpeakBtn');
       if (fbSpeakBtn) {
         fbSpeakBtn.innerHTML = (q.item.id === 'n' && q.qType !== 'word')
@@ -2204,7 +2219,10 @@
         wrap.style.display = 'block';
         list.innerHTML = currentQuiz.missedIds.map(id => {
           const k = KANA_MAP[id];
-          return `<button class="mistake-chip" onclick="speakJP('${k.h}', {id:'${k.id}', romaji:'${k.rq}'})">
+          const tapSpeak = k.id === 'n'
+            ? `speakJP('にほん'); showToast('撥音以例字「にほん」示範發音');`
+            : `speakJP('${k.h}', {id:'${k.id}', romaji:'${k.rq}'})`;
+          return `<button class="mistake-chip" onclick="${tapSpeak}">
             <span class="jp">${k.h} / ${k.k}</span>
             <span>${k.rq}</span>
             <span>🔊</span>
@@ -2285,23 +2303,28 @@
       document.getElementById('statPercentText').textContent = `${pct}%（已完成 ${appState.rounds} 回合測驗）`;
       document.getElementById('statProgressBar').style.width = pct + '%';
 
-      // Mistakes sorted by error count desc
+      // Active mistakes sorted by historical error count desc
       const weak = KANA_DATA
         .map(k => ({ k, p: getProgress(k.id) }))
-        .filter(x => x.p.ng > 0)
+        .filter(x => x.p.inMistake)
         .sort((a, b) => b.p.ng - a.p.ng);
 
       document.getElementById('mistakeCountBadge').textContent = `${weak.length} 個弱點假名`;
       const mc = document.getElementById('mistakeContent');
       if (!weak.length) {
-        mc.innerHTML = `<p style="margin:0;font-size:13px;color:var(--text-sub);">目前還沒有錯題紀錄，去「測驗」小試身手吧！</p>`;
+        mc.innerHTML = `<p style="margin:0;font-size:13px;color:var(--text-sub);">目前沒有待複習的錯題，保持得很棒！</p>`;
       } else {
-        const chips = weak.slice(0, 18).map(({ k, p }) => `
-          <button class="mistake-chip" onclick="speakJP('${k.h}', {id:'${k.id}', romaji:'${k.rq}'})">
+        const chips = weak.slice(0, 18).map(({ k, p }) => {
+          const tapSpeak = k.id === 'n'
+            ? `speakJP('にほん'); showToast('撥音以例字「にほん」示範發音');`
+            : `speakJP('${k.h}', {id:'${k.id}', romaji:'${k.rq}'})`;
+          return `
+          <button class="mistake-chip" onclick="${tapSpeak}">
             <span class="jp">${k.h} / ${k.k}</span>
             <span>${k.rq}</span>
             <span style="font-size:11px;opacity:0.8;">錯${p.ng}</span>
-          </button>`).join('');
+          </button>`;
+        }).join('');
         mc.innerHTML = `
           <div class="mistake-list">${chips}</div>
           <button class="btn btn-matcha" onclick="startMistakeReviewQuiz()">一鍵複習錯題</button>`;
