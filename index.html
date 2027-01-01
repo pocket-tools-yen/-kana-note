@@ -1106,7 +1106,7 @@
 
           <button class="btn btn-primary" onclick="startStandardQuiz()">開始 10 題智慧測驗</button>
           <p style="font-size:12px;color:var(--text-sub);margin:10px 0 0;text-align:center;">
-            系統會自動提高「尚未精通」與「曾經答錯」假名的出題權重
+            出題優先順序：未學與錯題必出 → 學習中優先 → 已精通補位
           </p>
         </div>
       </div>
@@ -1797,27 +1797,45 @@
     }
 
     function weightedPick(pool, count) {
-      const picked = [];
-      const available = [...pool];
-      for (let i = 0; i < count; i++) {
-        const src = available.length ? available : pool;
-        const weights = src.map(item => {
-          const p = getProgress(item.id);
-          let w = p.lv === 0 ? 5 : (p.lv === 1 ? 3 : 1);
-          if (p.inMistake) w += 6;
-          return w;
-        });
-        const totalW = weights.reduce((s, w) => s + w, 0);
-        let r = Math.random() * totalW;
-        let idx = 0;
-        for (let j = 0; j < src.length; j++) {
-          r -= weights[j];
-          if (r <= 0) { idx = j; break; }
+      if (!pool.length) return [];
+
+      // Tier 1: Active mistakes & unlearned (must appear first)
+      const tier1Mistake = shuffle(pool.filter(item => getProgress(item.id).inMistake));
+      const tier1Unlearned = shuffle(pool.filter(item => {
+        const p = getProgress(item.id);
+        return !p.inMistake && p.lv === 0;
+      }));
+
+      // Tier 2: Learning (fewest correct answers first, random tie-break)
+      const tier2Learning = shuffle(pool.filter(item => {
+        const p = getProgress(item.id);
+        return !p.inMistake && p.lv === 1;
+      })).sort((a, b) => getProgress(a.id).ok - getProgress(b.id).ok);
+
+      // Tier 3: Mastered (fewest total practices first, random tie-break)
+      const tier3Mastered = shuffle(pool.filter(item => {
+        const p = getProgress(item.id);
+        return !p.inMistake && p.lv === 2;
+      })).sort((a, b) => {
+        const pa = getProgress(a.id);
+        const pb = getProgress(b.id);
+        return (pa.ok + pa.ng) - (pb.ok + pb.ng);
+      });
+
+      const ordered = [...tier1Mistake, ...tier1Unlearned, ...tier2Learning, ...tier3Mastered];
+      const picked = ordered.slice(0, count);
+
+      // If pool is smaller than count, top up from shuffled pool
+      while (picked.length < count) {
+        const extra = shuffle(pool);
+        for (const item of extra) {
+          if (picked.length >= count) break;
+          picked.push(item);
         }
-        picked.push(src[idx]);
-        if (available.length) available.splice(idx, 1);
       }
-      return picked;
+
+      // Shuffle final selection so quiz order feels natural
+      return shuffle(picked);
     }
 
     function buildQuestion(item, config, distractorPool) {
