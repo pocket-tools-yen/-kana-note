@@ -1,13 +1,14 @@
 {
-  "name": "五十音練習帳",
-  "short_name": "五十音",
-  "description": "專為日語零基礎設計的五十音熱度圖、智慧測驗與易混淆假名特訓 PWA",
+  "id": "./",
+  "name": "五十音手帳｜日語五十音學習",
+  "short_name": "五十音手帳",
+  "description": "專為零基礎新手設計的日語五十音學習 App，包含熱度圖總表、智慧聽音測驗與易混淆假名特訓。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FAF8F5",
-  "theme_color": "#2B4C7E",
+  "background_color": "#FAF8F4",
+  "theme_color": "#FAF8F4",
   "lang": "zh-Hant",
   "icons": [
     {

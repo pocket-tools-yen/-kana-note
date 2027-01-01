@@ -1,8 +1,7 @@
-// 五十音練習帳 Service Worker
-// 每次更新版本時，請遞增下方版本號以清除舊快取
-const CACHE_NAME = 'gojuon-pwa-v1.0.0';
+const CACHE_VERSION = 'v1.1.0';
+const CACHE_NAME = `gojuon-handbook-${CACHE_VERSION}`;
 
-const CORE_ASSETS = [
+const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
@@ -15,70 +14,70 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS).catch((err) => {
-        console.warn('[SW] Core cache partial fail:', err);
-      });
-    })
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
+        keys
+          .filter((key) => key.startsWith('gojuon-handbook-') && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
+  const { request } = event;
+  if (request.method !== 'GET') return;
 
-  const url = new URL(req.url);
+  const url = new URL(request.url);
 
-  // Google Fonts & static audio/images: Cache First, then Network
-  if (
-    url.origin === 'https://fonts.googleapis.com' ||
-    url.origin === 'https://fonts.gstatic.com' ||
-    req.url.endsWith('.png') ||
-    req.url.endsWith('.mp3')
-  ) {
+  // Network-first for HTML documents and audio manifest so updates apply promptly
+  const isDocOrManifest =
+    request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('/audio/manifest.json') ||
+    url.pathname.endsWith('/');
+
+  if (isDocOrManifest && url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
-          return res;
-        }).catch(() => cached);
-      })
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }
 
-  // HTML & JSON (same-origin): Network First, fallback to Cache (ensures fresh updates on GitHub Pages)
-  if (url.origin === self.location.origin) {
+  // Cache-first with background fill for local assets, MP3s, and Google Fonts
+  const isCacheableOrigin =
+    url.origin === self.location.origin ||
+    url.origin === 'https://fonts.googleapis.com' ||
+    url.origin === 'https://fonts.gstatic.com';
+
+  if (isCacheableOrigin) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && (response.ok || response.type === 'opaque')) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
-          return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+          return response;
+        }).catch(() => cached);
+      })
     );
   }
 });
